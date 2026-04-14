@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Celengan Digital Pro</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+  margin:0;
+  font-family: 'Segoe UI', sans-serif;
+  background:#000;
+  color:#0ff;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+}
+
+.container {
+  width:350px;
+  background:#050505;
+  border-radius:20px;
+  padding:20px;
+  box-shadow:0 0 20px #0ff;
+}
+
+h2 {
+  text-align:center;
+  text-shadow:0 0 10px #0ff;
+}
+
+.balance {
+  text-align:center;
+  font-size:28px;
+  margin:20px 0;
+  text-shadow:0 0 15px #0ff;
+}
+
+button {
+  width:100%;
+  padding:12px;
+  margin-top:10px;
+  border:none;
+  border-radius:10px;
+  background:#0ff;
+  color:#000;
+  font-weight:bold;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+button:hover {
+  box-shadow:0 0 15px #0ff;
+}
+
+input {
+  width:100%;
+  padding:10px;
+  margin-top:10px;
+  border-radius:10px;
+  border:none;
+  outline:none;
+}
+
+canvas {
+  margin-top:20px;
+}
+
+/* LOGIN */
+.login {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+
+.pin-display {
+  font-size:24px;
+  letter-spacing:10px;
+  margin:10px;
+}
+
+.keypad {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+}
+
+.keypad button {
+  padding:15px;
+  font-size:18px;
+}
+
+.hidden {
+  display:none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- LOGIN -->
+<div id="login" class="login">
+  <h2>🔐 Masukkan PIN</h2>
+  <div id="pinDisplay" class="pin-display">____</div>
+  <div class="keypad">
+    <button onclick="press(1)">1</button>
+    <button onclick="press(2)">2</button>
+    <button onclick="press(3)">3</button>
+    <button onclick="press(4)">4</button>
+    <button onclick="press(5)">5</button>
+    <button onclick="press(6)">6</button>
+    <button onclick="press(7)">7</button>
+    <button onclick="press(8)">8</button>
+    <button onclick="press(9)">9</button>
+    <button onclick="clearPin()">C</button>
+    <button onclick="press(0)">0</button>
+    <button onclick="login()">OK</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+  <h2>💰 Celengan Digital</h2>
+  <div class="balance">Rp <span id="saldo">0</span></div>
+
+  <input type="number" id="amount" placeholder="Masukkan jumlah">
+
+  <button onclick="tambah()">➕ Nabung</button>
+  <button onclick="tarik()">➖ Tarik</button>
+
+  <canvas id="chart"></canvas>
+</div>
+
+</div>
+
+<script>
+let pin = "";
+let savedPin = localStorage.getItem("pin") || "1234";
+
+function press(num){
+  if(pin.length < 4){
+    pin += num;
+    updateDisplay();
+  }
+}
+
+function clearPin(){
+  pin = "";
+  updateDisplay();
+}
+
+function updateDisplay(){
+  document.getElementById("pinDisplay").innerText = pin.padEnd(4,"_");
+}
+
+function login(){
+  if(pin === savedPin){
+    document.getElementById("login").classList.add("hidden");
+    document.getElementById("app").classList.remove("hidden");
+  } else {
+    alert("PIN salah!");
+    clearPin();
+  }
+}
+
+// SALDO
+let saldo = parseInt(localStorage.getItem("saldo")) || 0;
+let history = JSON.parse(localStorage.getItem("history")) || [];
+
+function updateSaldo(){
+  document.getElementById("saldo").innerText = saldo.toLocaleString();
+  localStorage.setItem("saldo", saldo);
+  localStorage.setItem("history", JSON.stringify(history));
+  updateChart();
+}
+
+function tambah(){
+  let val = parseInt(document.getElementById("amount").value);
+  if(val){
+    saldo += val;
+    history.push(val);
+    updateSaldo();
+  }
+}
+
+function tarik(){
+  let val = parseInt(document.getElementById("amount").value);
+  if(val && saldo >= val){
+    saldo -= val;
+    history.push(-val);
+    updateSaldo();
+  }
+}
+
+// CHART
+let ctx = document.getElementById("chart").getContext("2d");
+let chart = new Chart(ctx,{
+  type:'line',
+  data:{
+    labels:history.map((_,i)=>i+1),
+    datasets:[{
+      label:'Tabungan',
+      data:history,
+      borderColor:'#0ff',
+      fill:false
+    }]
+  }
+});
+
+function updateChart(){
+  chart.data.labels = history.map((_,i)=>i+1);
+  chart.data.datasets[0].data = history;
+  chart.update();
+}
+
+// NOTIFIKASI
+setInterval(()=>{
+  alert("Jangan lupa nabung hari ini 💰");
+}, 86400000);
+
+updateSaldo();
+</script>
+
+</body>
+</html>
